@@ -105,6 +105,27 @@ export class AiService {
     return { jawaban };
   }
 
+  async rekomendasiStok(userId: number) {
+    const konteks = await this.konteksWarung(userId);
+    const rekomendasi = await this.llm.chat(
+      [
+        {
+          role: 'system',
+          content:
+            'Kamu asisten pengelola stok untuk warung UMKM di Indonesia. ' +
+            'Berdasarkan data, pilih maksimal 5 menu yang paling perlu ditambah stoknya untuk besok. ' +
+            'Utamakan menu yang habis atau menipis dan menu yang paling laris. ' +
+            'Tulis setiap menu dalam satu baris dengan format "- Nama menu: tambah X porsi, alasan singkat". ' +
+            'Hanya gunakan menu yang ada di data, tanpa emoji.',
+        },
+        { role: 'user', content: konteks },
+      ],
+      { maxTokens: 1024, temperature: 0.3 },
+    );
+
+    return { rekomendasi, dibuatPada: new Date().toISOString() };
+  }
+
   private async konteksWarung(userId: number): Promise<string> {
     const [warung, menu, statistik] = await Promise.all([
       this.prisma.user.findUnique({

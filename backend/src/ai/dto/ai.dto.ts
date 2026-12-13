@@ -74,3 +74,8 @@ export class InsightResponse {
 export class JawabanAsistenResponse {
   jawaban: string;
 }
+
+export class RekomendasiStokResponse {
+  rekomendasi: string;
+  dibuatPada: string;
+}

@@ -24,6 +24,7 @@ import {
   DeskripsiMenuResponse,
   InsightResponse,
   JawabanAsistenResponse,
+  RekomendasiStokResponse,
   TanyaAsistenDto,
 } from './dto/ai.dto';
 
@@ -63,5 +64,13 @@ export class AiController {
     @Body() dto: TanyaAsistenDto,
   ): Promise<JawabanAsistenResponse> {
     return this.aiService.tanyaAsisten(user.sub, dto);
+  }
+
+  @Get('rekomendasi-stok')
+  @ApiOperation({ summary: 'Rekomendasi menu yang perlu di-restock besok' })
+  rekomendasiStok(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<RekomendasiStokResponse> {
+    return this.aiService.rekomendasiStok(user.sub);
   }
 }

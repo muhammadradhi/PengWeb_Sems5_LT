@@ -111,4 +111,16 @@ describe('AiService', () => {
       'Stok apa yang perlu ditambah?',
     ]);
   });
+
+  it('rekomendasiStok: mengirim data stok & penjualan ke LLM', async () => {
+    llm.chat.mockResolvedValue('- Soto: tambah 10 porsi, stok habis');
+
+    const hasil = await service.rekomendasiStok(1);
+
+    expect(hasil.rekomendasi).toBe('- Soto: tambah 10 porsi, stok habis');
+    expect(hasil.dibuatPada).toEqual(expect.any(String));
+    const konteks = llm.chat.mock.calls[0][0][1].content as string;
+    expect(konteks).toContain('[HABIS]');
+    expect(konteks).toContain('Menu terlaris 7 hari: Soto (5)');
+  });
 });
