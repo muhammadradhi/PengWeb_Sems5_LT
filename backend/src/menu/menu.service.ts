@@ -9,16 +9,20 @@ import { CreateMenuDto } from './dto/create-menu.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 import { QueryMenuDto } from './dto/query-menu.dto';
 
-const BATAS_STOK_MENIPIS = 5;
+export const BATAS_STOK_MENIPIS = 5;
 
 @Injectable()
 export class MenuService {
   constructor(private readonly prisma: PrismaService) {}
 
   create(userId: number, dto: CreateMenuDto) {
-    return this.prisma.menu.create({ data: { ...dto, userId } });
+    const stokAwal = dto.stokAwal ?? dto.stok ?? 0;
+    return this.prisma.menu.create({
+      data: { ...dto, stokAwal, stok: dto.stok ?? stokAwal, userId },
+    });
   }
 
+  // Query lanjutan (where): filter kategori, cari nama, dan stok maksimal.
   findAll(userId: number, query: QueryMenuDto = {}) {
     const where: Prisma.MenuWhereInput = { userId };
     if (query.kategori) where.kategori = query.kategori;
@@ -41,13 +45,14 @@ export class MenuService {
     return this.prisma.menu.update({ where: { id }, data: dto });
   }
 
+  // Tambah/kurangi stok secara atomik; stok tidak boleh jadi minus.
   async ubahStok(userId: number, id: number, jumlah: number) {
     const hasil = await this.prisma.menu.updateMany({
       where: { id, userId, stok: { gte: -jumlah } },
       data: { stok: { increment: jumlah } },
     });
     if (hasil.count === 0) {
-      const menu = await this.findOne(userId, id);
+      const menu = await this.findOne(userId, id); // 404 kalau id tidak ada
       throw new BadRequestException(
         `Stok "${menu.nama}" tinggal ${menu.stok}, tidak bisa dikurangi ${-jumlah}`,
       );
@@ -60,6 +65,7 @@ export class MenuService {
     return this.prisma.menu.delete({ where: { id } });
   }
 
+  // Query lanjutan (count, groupBy, aggregate): ringkasan untuk dashboard.
   async statistik(userId: number) {
     const [totalMenu, stokHabis, stokMenipis, agregat, perKategori] =
       await Promise.all([
