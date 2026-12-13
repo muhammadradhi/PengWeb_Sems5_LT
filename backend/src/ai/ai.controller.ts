@@ -23,6 +23,8 @@ import {
   DeskripsiMenuDto,
   DeskripsiMenuResponse,
   InsightResponse,
+  JawabanAsistenResponse,
+  TanyaAsistenDto,
 } from './dto/ai.dto';
 
 @ApiTags('AI (LLM)')
@@ -51,5 +53,15 @@ export class AiController {
     @Query('segarkan') segarkan?: string,
   ): Promise<InsightResponse> {
     return this.aiService.insightPenjualan(user.sub, segarkan === 'true');
+  }
+
+  @Post('asisten')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Tanya jawab dengan Asisten Warung' })
+  tanya(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: TanyaAsistenDto,
+  ): Promise<JawabanAsistenResponse> {
+    return this.aiService.tanyaAsisten(user.sub, dto);
   }
 }

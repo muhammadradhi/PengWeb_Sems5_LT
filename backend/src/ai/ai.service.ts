@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PesananService } from '../pesanan/pesanan.service';
 import { BATAS_STOK_MENIPIS } from '../menu/menu.service';
-import { LlmService } from './llm.service';
-import { DeskripsiMenuDto } from './dto/ai.dto';
+import { LlmService, PesanLlm } from './llm.service';
+import { DeskripsiMenuDto, TanyaAsistenDto } from './dto/ai.dto';
 
 const CACHE_INSIGHT_MS = 10 * 60 * 1000;
 
@@ -83,6 +83,26 @@ export class AiService {
       kedaluwarsa: Date.now() + CACHE_INSIGHT_MS,
     });
     return { insight, dibuatPada, dariCache: false };
+  }
+
+  async tanyaAsisten(userId: number, dto: TanyaAsistenDto) {
+    const konteks = await this.konteksWarung(userId);
+    const messages: PesanLlm[] = [
+      {
+        role: 'system',
+        content:
+          'Kamu "Asisten Warung", membantu pemilik warung UMKM mengelola menu, stok, pesanan, ' +
+          'harga, dan promosi. Jawab dalam bahasa Indonesia yang ramah dan ringkas (maksimal 150 kata). ' +
+          'Gunakan data warung berikut bila relevan dan jangan mengarang angka. ' +
+          'Jika pertanyaan di luar urusan usaha/warung, tolak dengan sopan.\n\n' +
+          `DATA WARUNG:\n${konteks}`,
+      },
+      ...(dto.riwayat ?? []).slice(-10),
+      { role: 'user', content: dto.pertanyaan },
+    ];
+
+    const jawaban = await this.llm.chat(messages, { maxTokens: 1024 });
+    return { jawaban };
   }
 
   private async konteksWarung(userId: number): Promise<string> {

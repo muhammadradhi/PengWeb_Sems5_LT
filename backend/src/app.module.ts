@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { validasiEnv } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
 import { MenuModule } from './menu/menu.module';
 import { PesananModule } from './pesanan/pesanan.module';
 import { AiModule } from './ai/ai.module';
@@ -19,6 +20,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuthModule,
+    UsersModule,
     MenuModule,
     PesananModule,
     AiModule,

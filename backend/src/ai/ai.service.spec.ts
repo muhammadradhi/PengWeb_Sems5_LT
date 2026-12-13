@@ -90,4 +90,25 @@ describe('AiService', () => {
     await service.insightPenjualan(2, true);
     expect(llm.chat).toHaveBeenCalledTimes(2);
   });
+
+  it('tanyaAsisten: menyertakan riwayat percakapan dan data warung', async () => {
+    llm.chat.mockResolvedValue('Tambah stok Soto.');
+    const hasil = await service.tanyaAsisten(1, {
+      pertanyaan: 'Stok apa yang perlu ditambah?',
+      riwayat: [
+        { role: 'user', content: 'Halo' },
+        { role: 'assistant', content: 'Halo juga' },
+      ],
+    });
+
+    expect(hasil.jawaban).toBe('Tambah stok Soto.');
+    const pesan = llm.chat.mock.calls[0][0];
+    expect(pesan[0].role).toBe('system');
+    expect(pesan[0].content).toContain('Warung Uji');
+    expect(pesan.slice(1).map((p: { content: string }) => p.content)).toEqual([
+      'Halo',
+      'Halo juga',
+      'Stok apa yang perlu ditambah?',
+    ]);
+  });
 });

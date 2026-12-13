@@ -1,4 +1,7 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -6,6 +9,7 @@ import {
   IsString,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { Bersihkan } from '../../common/utils/sanitize';
 import { KATEGORI_MENU } from '../../menu/dto/create-menu.dto';
@@ -32,6 +36,31 @@ export class DeskripsiMenuDto {
   catatan?: string;
 }
 
+export class RiwayatChatDto {
+  @IsIn(['user', 'assistant'])
+  role: 'user' | 'assistant';
+
+  @Bersihkan()
+  @IsString()
+  @MaxLength(2000)
+  content: string;
+}
+
+export class TanyaAsistenDto {
+  @Bersihkan()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  pertanyaan: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => RiwayatChatDto)
+  riwayat?: RiwayatChatDto[];
+}
+
 export class DeskripsiMenuResponse {
   deskripsi: string;
 }
@@ -40,4 +69,8 @@ export class InsightResponse {
   insight: string;
   dibuatPada: string;
   dariCache: boolean;
+}
+
+export class JawabanAsistenResponse {
+  jawaban: string;
 }
