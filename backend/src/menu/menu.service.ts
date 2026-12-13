@@ -15,12 +15,12 @@ const BATAS_STOK_MENIPIS = 5;
 export class MenuService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateMenuDto) {
-    return this.prisma.menu.create({ data: dto });
+  create(userId: number, dto: CreateMenuDto) {
+    return this.prisma.menu.create({ data: { ...dto, userId } });
   }
 
-  findAll(query: QueryMenuDto = {}) {
-    const where: Prisma.MenuWhereInput = {};
+  findAll(userId: number, query: QueryMenuDto = {}) {
+    const where: Prisma.MenuWhereInput = { userId };
     if (query.kategori) where.kategori = query.kategori;
     if (query.cari) where.nama = { contains: query.cari, mode: 'insensitive' };
     if (query.stokMaks !== undefined) where.stok = { lte: query.stokMaks };
@@ -28,52 +28,54 @@ export class MenuService {
     return this.prisma.menu.findMany({ where, orderBy: { id: 'asc' } });
   }
 
-  async findOne(id: number) {
-    const menu = await this.prisma.menu.findUnique({ where: { id } });
+  async findOne(userId: number, id: number) {
+    const menu = await this.prisma.menu.findFirst({ where: { id, userId } });
     if (!menu) {
       throw new NotFoundException(`Menu dengan id ${id} tidak ditemukan`);
     }
     return menu;
   }
 
-  async update(id: number, dto: UpdateMenuDto) {
-    await this.findOne(id);
+  async update(userId: number, id: number, dto: UpdateMenuDto) {
+    await this.findOne(userId, id);
     return this.prisma.menu.update({ where: { id }, data: dto });
   }
 
-  async ubahStok(id: number, jumlah: number) {
+  async ubahStok(userId: number, id: number, jumlah: number) {
     const hasil = await this.prisma.menu.updateMany({
-      where: { id, stok: { gte: -jumlah } },
+      where: { id, userId, stok: { gte: -jumlah } },
       data: { stok: { increment: jumlah } },
     });
     if (hasil.count === 0) {
-      const menu = await this.findOne(id);
+      const menu = await this.findOne(userId, id);
       throw new BadRequestException(
         `Stok "${menu.nama}" tinggal ${menu.stok}, tidak bisa dikurangi ${-jumlah}`,
       );
     }
-    return this.findOne(id);
+    return this.findOne(userId, id);
   }
 
-  async remove(id: number) {
-    await this.findOne(id);
+  async remove(userId: number, id: number) {
+    await this.findOne(userId, id);
     return this.prisma.menu.delete({ where: { id } });
   }
 
-  async statistik() {
+  async statistik(userId: number) {
     const [totalMenu, stokHabis, stokMenipis, agregat, perKategori] =
       await Promise.all([
-        this.prisma.menu.count(),
-        this.prisma.menu.count({ where: { stok: 0 } }),
+        this.prisma.menu.count({ where: { userId } }),
+        this.prisma.menu.count({ where: { userId, stok: 0 } }),
         this.prisma.menu.count({
-          where: { stok: { gt: 0, lte: BATAS_STOK_MENIPIS } },
+          where: { userId, stok: { gt: 0, lte: BATAS_STOK_MENIPIS } },
         }),
         this.prisma.menu.aggregate({
+          where: { userId },
           _sum: { stok: true },
           _avg: { harga: true },
         }),
         this.prisma.menu.groupBy({
           by: ['kategori'],
+          where: { userId },
           _count: { _all: true },
           orderBy: { kategori: 'asc' },
         }),
