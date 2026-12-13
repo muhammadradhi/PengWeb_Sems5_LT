@@ -7,11 +7,13 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { MenuService } from './menu.service';
 import { CreateMenuDto } from './dto/create-menu.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 import { UbahStokDto } from './dto/ubah-stok.dto';
+import { QueryMenuDto } from './dto/query-menu.dto';
 
 @Controller('menu')
 export class MenuController {
@@ -23,8 +25,13 @@ export class MenuController {
   }
 
   @Get()
-  findAll() {
-    return this.menuService.findAll();
+  findAll(@Query() query: QueryMenuDto) {
+    return this.menuService.findAll(query);
+  }
+
+  @Get('statistik')
+  statistik() {
+    return this.menuService.statistik();
   }
 
   @Get(':id')

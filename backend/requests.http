@@ -1,0 +1,57 @@
+@base = http://localhost:3000/menu
+
+###
+GET {{base}}
+
+###
+POST {{base}}
+Content-Type: application/json
+
+{
+  "nama": "Soto Ayam",
+  "harga": 17000,
+  "stok": 12,
+  "kategori": "Makanan",
+  "deskripsi": "Soto bening khas Lamongan"
+}
+
+###
+GET {{base}}/1
+
+###
+PATCH {{base}}/1
+Content-Type: application/json
+
+{
+  "harga": 19000
+}
+
+###
+PATCH {{base}}/1/stok
+Content-Type: application/json
+
+{
+  "jumlah": -3
+}
+
+###
+DELETE {{base}}/1
+
+###
+GET {{base}}?kategori=Minuman&cari=es
+
+###
+GET {{base}}?stokMaks=5
+
+###
+GET {{base}}/statistik
+
+###
+POST {{base}}
+Content-Type: application/json
+
+{
+  "nama": "",
+  "harga": -1,
+  "kategori": "Sepatu"
+}
