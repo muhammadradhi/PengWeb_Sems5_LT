@@ -35,3 +35,9 @@ export class DeskripsiMenuDto {
 export class DeskripsiMenuResponse {
   deskripsi: string;
 }
+
+export class InsightResponse {
+  insight: string;
+  dibuatPada: string;
+  dariCache: boolean;
+}

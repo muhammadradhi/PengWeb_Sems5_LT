@@ -1,12 +1,26 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { PesananService } from '../pesanan/pesanan.service';
+import { BATAS_STOK_MENIPIS } from '../menu/menu.service';
 import { LlmService } from './llm.service';
 import { DeskripsiMenuDto } from './dto/ai.dto';
+
+const CACHE_INSIGHT_MS = 10 * 60 * 1000;
 
 const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 
 @Injectable()
 export class AiService {
-  constructor(private readonly llm: LlmService) {}
+  private readonly cacheInsight = new Map<
+    number,
+    { insight: string; dibuatPada: string; kedaluwarsa: number }
+  >();
+
+  constructor(
+    private readonly llm: LlmService,
+    private readonly prisma: PrismaService,
+    private readonly pesananService: PesananService,
+  ) {}
 
   async deskripsiMenu(dto: DeskripsiMenuDto) {
     const detail = [
@@ -34,6 +48,100 @@ export class AiService {
     );
 
     return { deskripsi: this.rapikan(hasil).slice(0, 500) };
+  }
+
+  async insightPenjualan(userId: number, segarkan = false) {
+    const cache = this.cacheInsight.get(userId);
+    if (!segarkan && cache && cache.kedaluwarsa > Date.now()) {
+      return {
+        insight: cache.insight,
+        dibuatPada: cache.dibuatPada,
+        dariCache: true,
+      };
+    }
+
+    const konteks = await this.konteksWarung(userId);
+    const insight = await this.llm.chat(
+      [
+        {
+          role: 'system',
+          content:
+            'Kamu konsultan bisnis untuk pemilik warung UMKM di Indonesia. ' +
+            'Berdasarkan data yang diberikan, tulis analisis singkat dalam bahasa Indonesia: ' +
+            '1 kalimat ringkasan kondisi hari ini, lalu 3 saran konkret berupa poin "- ". ' +
+            'Gunakan angka dari data, jangan mengarang data yang tidak ada. Maksimal 120 kata, tanpa emoji.',
+        },
+        { role: 'user', content: konteks },
+      ],
+      { maxTokens: 1024, temperature: 0.4 },
+    );
+
+    const dibuatPada = new Date().toISOString();
+    this.cacheInsight.set(userId, {
+      insight,
+      dibuatPada,
+      kedaluwarsa: Date.now() + CACHE_INSIGHT_MS,
+    });
+    return { insight, dibuatPada, dariCache: false };
+  }
+
+  private async konteksWarung(userId: number): Promise<string> {
+    const [warung, menu, statistik] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { namaWarung: true, kategoriUsaha: true, isOpen: true },
+      }),
+      this.prisma.menu.findMany({
+        where: { userId },
+        select: {
+          nama: true,
+          harga: true,
+          stok: true,
+          stokAwal: true,
+          kategori: true,
+        },
+        orderBy: { nama: 'asc' },
+        take: 50,
+      }),
+      this.pesananService.statistik(userId),
+    ]);
+
+    const daftarMenu = menu.length
+      ? menu
+          .map((m) => {
+            const tanda =
+              m.stok === 0
+                ? ' [HABIS]'
+                : m.stok <= BATAS_STOK_MENIPIS
+                  ? ' [MENIPIS]'
+                  : '';
+            return `- ${m.nama} (${m.kategori}) ${rupiah(m.harga)}, stok ${m.stok}/${m.stokAwal}${tanda}`;
+          })
+          .join('\n')
+      : '- (belum ada menu)';
+
+    const terlaris = statistik.menuTerlaris.length
+      ? statistik.menuTerlaris
+          .map((m) => `${m.namaMenu} (${m.terjual})`)
+          .join(', ')
+      : 'belum ada';
+
+    const mingguan = statistik.penjualan7Hari
+      .map(
+        (h) =>
+          `${h.tanggal}: ${rupiah(h.pendapatan)} (${h.jumlahTransaksi} transaksi)`,
+      )
+      .join('; ');
+
+    return [
+      `Warung: ${warung?.namaWarung ?? '-'} (${warung?.kategoriUsaha ?? '-'}), status ${warung?.isOpen ? 'BUKA' : 'TUTUP'}`,
+      `Tanggal: ${statistik.tanggal}`,
+      `Pendapatan hari ini: ${rupiah(statistik.pendapatan)} dari ${statistik.jumlahSelesai} pesanan selesai (total ${statistik.jumlahPesanan} pesanan masuk)`,
+      `Antrean dapur: ${statistik.perStatus.Baru} baru, ${statistik.perStatus.Diproses} diproses, ${statistik.perStatus.Siap} siap diambil`,
+      `Menu terlaris 7 hari: ${terlaris}`,
+      `Penjualan 7 hari: ${mingguan}`,
+      `Daftar menu:\n${daftarMenu}`,
+    ].join('\n');
   }
 
   private rapikan(teks: string) {

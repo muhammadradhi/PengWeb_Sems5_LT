@@ -1,13 +1,59 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { PesananService } from '../pesanan/pesanan.service';
 import { AiService } from './ai.service';
 import { LlmService } from './llm.service';
 
 describe('AiService', () => {
   const llm = { chat: jest.fn() };
+  const prisma = {
+    user: {
+      findUnique: jest.fn().mockResolvedValue({
+        namaWarung: 'Warung Uji',
+        kategoriUsaha: 'warteg',
+        isOpen: true,
+      }),
+    },
+    menu: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          nama: 'Soto',
+          harga: 15000,
+          stok: 0,
+          stokAwal: 10,
+          kategori: 'Makanan Utama',
+        },
+        {
+          nama: 'Es Teh',
+          harga: 5000,
+          stok: 3,
+          stokAwal: 20,
+          kategori: 'Minuman',
+        },
+      ]),
+    },
+  };
+  const pesananService = {
+    statistik: jest.fn().mockResolvedValue({
+      tanggal: '2026-12-13',
+      pendapatan: 50000,
+      jumlahPesanan: 4,
+      jumlahSelesai: 3,
+      perStatus: { Baru: 1, Diproses: 0, Siap: 0, Selesai: 3 },
+      menuTerlaris: [{ namaMenu: 'Soto', terjual: 5 }],
+      penjualan7Hari: [
+        { tanggal: '2026-12-13', pendapatan: 50000, jumlahTransaksi: 3 },
+      ],
+    }),
+  };
   let service: AiService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new AiService(llm as unknown as LlmService);
+    service = new AiService(
+      llm as unknown as LlmService,
+      prisma as unknown as PrismaService,
+      pesananService as unknown as PesananService,
+    );
   });
 
   it('deskripsiMenu: merapikan tanda kutip dari jawaban LLM', async () => {
@@ -18,5 +64,30 @@ describe('AiService', () => {
     });
     expect(hasil.deskripsi).toBe('Soto bening hangat dengan suwiran ayam.');
     expect(llm.chat.mock.calls[0][0][1].content).toContain('Nama menu: Soto');
+  });
+
+  it('insightPenjualan: memakai data warung dan menyimpan hasil di cache', async () => {
+    llm.chat.mockResolvedValue('Ringkasan.\n- Saran 1');
+
+    const pertama = await service.insightPenjualan(1);
+    const kedua = await service.insightPenjualan(1);
+
+    expect(pertama.dariCache).toBe(false);
+    expect(kedua.dariCache).toBe(true);
+    expect(llm.chat).toHaveBeenCalledTimes(1);
+
+    const konteks = llm.chat.mock.calls[0][0][1].content as string;
+    expect(konteks).toContain(
+      'Soto (Makanan Utama) Rp15.000, stok 0/10 [HABIS]',
+    );
+    expect(konteks).toContain('Es Teh (Minuman) Rp5.000, stok 3/20 [MENIPIS]');
+    expect(konteks).toContain('Pendapatan hari ini: Rp50.000');
+  });
+
+  it('insightPenjualan: segarkan=true mengabaikan cache', async () => {
+    llm.chat.mockResolvedValue('A');
+    await service.insightPenjualan(2);
+    await service.insightPenjualan(2, true);
+    expect(llm.chat).toHaveBeenCalledTimes(2);
   });
 });
