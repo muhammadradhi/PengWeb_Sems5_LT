@@ -9,7 +9,6 @@ import { UpdateMenuDto } from './dto/update-menu.dto';
 
 @Injectable()
 export class MenuService {
-  // Pekan 9: private menu: Menu[] = [];  ->  Pekan 10: PrismaService
   constructor(private readonly prisma: PrismaService) {}
 
   create(dto: CreateMenuDto) {
@@ -33,14 +32,13 @@ export class MenuService {
     return this.prisma.menu.update({ where: { id }, data: dto });
   }
 
-  // Tambah/kurangi stok secara atomik; stok tidak boleh jadi minus.
   async ubahStok(id: number, jumlah: number) {
     const hasil = await this.prisma.menu.updateMany({
       where: { id, stok: { gte: -jumlah } },
       data: { stok: { increment: jumlah } },
     });
     if (hasil.count === 0) {
-      const menu = await this.findOne(id); // 404 kalau id tidak ada
+      const menu = await this.findOne(id);
       throw new BadRequestException(
         `Stok "${menu.nama}" tinggal ${menu.stok}, tidak bisa dikurangi ${-jumlah}`,
       );

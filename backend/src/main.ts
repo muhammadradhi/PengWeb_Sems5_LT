@@ -5,10 +5,8 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Izinkan frontend (Live Server / file HTML) memanggil API ini.
   app.enableCors();
 
-  // Validasi body & query otomatis berdasarkan DTO.
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

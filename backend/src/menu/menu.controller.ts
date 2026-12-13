@@ -13,8 +13,6 @@ import { CreateMenuDto } from './dto/create-menu.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 import { UbahStokDto } from './dto/ubah-stok.dto';
 
-// Controller ini sama seperti versi Pekan 9 (array di memori).
-// Yang berubah di Pekan 10 hanya MenuService: sekarang memakai Prisma.
 @Controller('menu')
 export class MenuController {
   constructor(private readonly menuService: MenuService) {}
