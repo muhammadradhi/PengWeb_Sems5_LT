@@ -25,6 +25,8 @@ import {
   InsightResponse,
   JawabanAsistenResponse,
   RekomendasiStokResponse,
+  TaglineWarungDto,
+  TaglineWarungResponse,
   TanyaAsistenDto,
 } from './dto/ai.dto';
 
@@ -72,5 +74,12 @@ export class AiController {
     @CurrentUser() user: JwtPayload,
   ): Promise<RekomendasiStokResponse> {
     return this.aiService.rekomendasiStok(user.sub);
+  }
+
+  @Post('tagline-warung')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Generate tagline promosi warung' })
+  taglineWarung(@Body() dto: TaglineWarungDto): Promise<TaglineWarungResponse> {
+    return this.aiService.taglineWarung(dto);
   }
 }

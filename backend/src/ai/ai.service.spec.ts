@@ -112,6 +112,22 @@ describe('AiService', () => {
     ]);
   });
 
+  it('taglineWarung: memakai nama & jenis usaha, membuang tanda kutip', async () => {
+    llm.chat.mockResolvedValue('"Rasa Rumahan, Harga Teman"');
+
+    const hasil = await service.taglineWarung({
+      namaWarung: 'Warung Bu Tari',
+      kategoriUsaha: 'warteg',
+      alamat: 'Jl. Melati 12',
+    });
+
+    expect(hasil.tagline).toBe('Rasa Rumahan, Harga Teman');
+    const detail = llm.chat.mock.calls[0][0][1].content as string;
+    expect(detail).toContain('Nama warung: Warung Bu Tari');
+    expect(detail).toContain('Jenis usaha: warteg');
+    expect(detail).toContain('Lokasi: Jl. Melati 12');
+  });
+
   it('rekomendasiStok: mengirim data stok & penjualan ke LLM', async () => {
     llm.chat.mockResolvedValue('- Soto: tambah 10 porsi, stok habis');
 

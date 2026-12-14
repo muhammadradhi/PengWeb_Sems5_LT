@@ -3,7 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PesananService } from '../pesanan/pesanan.service';
 import { BATAS_STOK_MENIPIS } from '../menu/menu.service';
 import { LlmService, PesanLlm } from './llm.service';
-import { DeskripsiMenuDto, TanyaAsistenDto } from './dto/ai.dto';
+import {
+  DeskripsiMenuDto,
+  TaglineWarungDto,
+  TanyaAsistenDto,
+} from './dto/ai.dto';
 
 const CACHE_INSIGHT_MS = 10 * 60 * 1000;
 
@@ -124,6 +128,33 @@ export class AiService {
     );
 
     return { rekomendasi, dibuatPada: new Date().toISOString() };
+  }
+
+  async taglineWarung(dto: TaglineWarungDto) {
+    const detail = [
+      `Nama warung: ${dto.namaWarung}`,
+      `Jenis usaha: ${dto.kategoriUsaha}`,
+      dto.alamat ? `Lokasi: ${dto.alamat}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const hasil = await this.llm.chat(
+      [
+        {
+          role: 'system',
+          content:
+            'Kamu copywriter untuk usaha kuliner kecil di Indonesia. ' +
+            'Buat SATU tagline promosi yang singkat dan mudah diingat, maksimal 10 kata, ' +
+            'dalam bahasa Indonesia. Jangan memakai emoji atau tanda kutip. ' +
+            'Balas hanya dengan tagline-nya.',
+        },
+        { role: 'user', content: detail },
+      ],
+      { maxTokens: 256, temperature: 0.9 },
+    );
+
+    return { tagline: this.rapikan(hasil).slice(0, 150) };
   }
 
   private async konteksWarung(userId: number): Promise<string> {

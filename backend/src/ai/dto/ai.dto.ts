@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { Bersihkan } from '../../common/utils/sanitize';
 import { KATEGORI_MENU } from '../../menu/dto/create-menu.dto';
+import { KATEGORI_USAHA } from '../../auth/dto/register.dto';
 
 export class DeskripsiMenuDto {
   @Bersihkan()
@@ -61,6 +62,23 @@ export class TanyaAsistenDto {
   riwayat?: RiwayatChatDto[];
 }
 
+export class TaglineWarungDto {
+  @Bersihkan()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  namaWarung: string;
+
+  @IsIn(KATEGORI_USAHA)
+  kategoriUsaha: string;
+
+  @IsOptional()
+  @Bersihkan()
+  @IsString()
+  @MaxLength(200)
+  alamat?: string;
+}
+
 export class DeskripsiMenuResponse {
   deskripsi: string;
 }
@@ -78,4 +96,8 @@ export class JawabanAsistenResponse {
 export class RekomendasiStokResponse {
   rekomendasi: string;
   dibuatPada: string;
+}
+
+export class TaglineWarungResponse {
+  tagline: string;
 }
