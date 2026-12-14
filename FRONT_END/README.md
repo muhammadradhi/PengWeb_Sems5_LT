@@ -1,16 +1,25 @@
-# React + Vite
+# Warung UMKM — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + Tailwind CSS 4 + React Router. Frontend dari UTS yang sekarang terhubung ke backend NestJS.
 
-Currently, two official plugins are available:
+```bash
+npm install
+cp .env.example .env     # VITE_API_URL=http://localhost:3000
+npm run dev              # http://localhost:5173
+npm run build            # hasil build di dist/
+npm run lint
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Struktur tambahan untuk Tugas Besar II:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| File | Fungsi |
+|---|---|
+| `src/lib/api.js` | Klien HTTP: menambahkan header `Authorization: Bearer`, mengubah error API menjadi pesan, logout otomatis saat 401 |
+| `src/context/AuthProvider.jsx`, `src/hooks/useAuth.js` | State login (login, register, logout, ubah profil warung) |
+| `src/Components/ProtectedRoute.jsx` | Halaman dashboard hanya bisa dibuka setelah login |
+| `src/hooks/useData.js` | Ambil data API + status memuat/error |
+| `src/Layouts/DashboardLayout.jsx` | Header & navigasi bersama semua halaman dashboard |
+| `src/Components/Organisms/AsistenAI.jsx` | Chat Asisten Warung (LLM) |
+| `src/Components/Organisms/InsightAI.jsx` | Kartu analisis penjualan (LLM) di Beranda |
+| `src/Components/Organisms/PesananForm.jsx` | Form kasir untuk membuat pesanan |
+| `vercel.json` | Rewrite SPA agar refresh di `/menu` dll. tidak 404 di Vercel |

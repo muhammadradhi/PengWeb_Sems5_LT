@@ -1,117 +1,69 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useCallback, useState } from "react";
+import DashboardLayout from "../Layouts/DashboardLayout";
 import Button from "../Components/Atoms/Button";
-import daftarPesanan from "../data/pesananData";
-
-const BULAN = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
+import Alert from "../Components/Atoms/Alert";
+import Spinner from "../Components/Atoms/Spinner";
+import { useData } from "../hooks/useData";
+import { api } from "../lib/api";
+import { formatJam, formatRupiah, formatTanggal, geserTanggal, tanggalISO } from "../lib/format";
 
 const ITEM_PER_HALAMAN = 4;
 
-const formatRupiah = (angka) => "Rp " + angka.toLocaleString("id-ID");
+const formatTanggalPanjang = (iso) => formatTanggal(iso, "long");
+const formatTanggalPendek = (iso) => formatTanggal(`${iso}T12:00:00+07:00`, "short");
 
-const formatTanggalPanjang = (iso) => {
-  const [t, b, h] = iso.split("-").map(Number);
-  return `${h} ${BULAN[b - 1]} ${t}`;
-};
-
-const formatTanggalPendek = (iso) => {
-  const [t, b, h] = iso.split("-").map(Number);
-  return `${h} ${BULAN[b - 1].slice(0, 3)} ${t}`;
-};
-
-const hitungSelisihHari = (isoA, isoB) => {
-  const msPerHari = 1000 * 60 * 60 * 24;
-  return Math.round((new Date(isoA) - new Date(isoB)) / msPerHari);
-};
-
-const tanggalHariIniISO = () => {
-  const sekarang = new Date();
-  const bulan = String(sekarang.getMonth() + 1).padStart(2, "0");
-  const tanggal = String(sekarang.getDate()).padStart(2, "0");
-  return `${sekarang.getFullYear()}-${bulan}-${tanggal}`;
-};
-
-const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isOpen }) => {
+const RiwayatTransaksi = () => {
   const [filter, setFilter] = useState("hari-ini");
   const [tanggalDipilih, setTanggalDipilih] = useState("");
   const [halaman, setHalaman] = useState(1);
   const [transaksiTerpilih, setTransaksiTerpilih] = useState(null);
-  const location = useLocation();
 
-  const tanggalHariIni = tanggalHariIniISO();
+  const tanggalHariIni = tanggalISO();
 
-  const transaksi = pesanan
-    .filter((item) => item.status === "Selesai")
-    .map((item) => {
-      let total = 0;
-      item.items.forEach((menu) => {
-        total = total + menu.harga * menu.jumlah;
-      });
+  let dari = tanggalHariIni;
+  let sampai = tanggalHariIni;
+  if (filter === "7-hari") dari = geserTanggal(tanggalHariIni, -6);
+  if (filter === "tanggal" && tanggalDipilih) {
+    dari = tanggalDipilih;
+    sampai = tanggalDipilih;
+  }
+  const tanggalTampil = filter === "tanggal" && tanggalDipilih ? tanggalDipilih : tanggalHariIni;
 
-      return {
-        id: item.id,
-        pelanggan: item.namaPelanggan,
-        tanggal: tanggalHariIni,
-        jam: item.waktuSelesai || item.waktuMasuk,
-        items: item.items.map((menu) => ({
-          nama: menu.nama,
-          qty: menu.jumlah,
-          harga: menu.harga,
-          keterangan: menu.keterangan,
-        })),
-        metode: item.metodePembayaran,
-        total,
-        status: item.status,
-      };
-    });
-
-  const navItems = [
-    { label: "Beranda", path: "/dashboard" },
-    { label: "Pesanan", path: "/pesanan" },
-    { label: "Menu", path: "/menu" },
-    { label: "Riwayat Transaksi", path: "/riwayat-transaksi" },
-  ];
-
-  const isActive = (path) => location.pathname === path;
-
-  const urut = [...transaksi].sort((a, b) =>
-    (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam)
+  const ambil = useCallback(
+    () =>
+      api.get("/pesanan", {
+        status: "Selesai",
+        dari,
+        sampai,
+        page: halaman,
+        limit: ITEM_PER_HALAMAN,
+      }),
+    [dari, sampai, halaman],
   );
-  const tanggalAcuan = urut.length > 0 ? urut[0].tanggal : tanggalHariIni;
+  const { data, memuat, error } = useData(ambil);
 
-  const tanggalTampil = filter === "tanggal" && tanggalDipilih ? tanggalDipilih : tanggalAcuan;
+  const tampil = (data?.data ?? []).map((item) => ({
+    id: item.id,
+    kode: item.kode,
+    pelanggan: item.namaPelanggan,
+    tanggal: item.createdAt,
+    jam: formatJam(item.waktuSelesai || item.createdAt),
+    items: item.items.map((menu) => ({
+      id: menu.id,
+      nama: menu.namaMenu,
+      qty: menu.jumlah,
+      harga: menu.harga,
+      keterangan: menu.keterangan,
+    })),
+    metode: item.metodePembayaran,
+    total: item.total,
+    status: item.status,
+  }));
 
-  const terfilter = urut.filter((t) => {
-    if (filter === "hari-ini") return t.tanggal === tanggalAcuan;
-    if (filter === "7-hari") {
-      const selisih = hitungSelisihHari(tanggalAcuan, t.tanggal);
-      return selisih >= 0 && selisih < 7;
-    }
-    if (filter === "tanggal" && tanggalDipilih) return t.tanggal === tanggalDipilih;
-    return true;
-  });
-
-  let totalPenjualan = 0;
-  terfilter.forEach((t) => {
-    totalPenjualan = totalPenjualan + t.total;
-  });
-
-  const totalHalaman = Math.max(1, Math.ceil(terfilter.length / ITEM_PER_HALAMAN));
+  const jumlahTransaksi = data?.meta.total ?? 0;
+  const totalPenjualan = data?.meta.totalNilai ?? 0;
+  const totalHalaman = data?.meta.totalPages ?? 1;
   const mulai = (halaman - 1) * ITEM_PER_HALAMAN;
-  const tampil = terfilter.slice(mulai, mulai + ITEM_PER_HALAMAN);
 
   const labelPeriode =
     filter === "hari-ini"
@@ -122,9 +74,6 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
 
   const bukaDetail = (transaksi) => {
     setTransaksiTerpilih(transaksi);
-    if (onLihatDetail) {
-      onLihatDetail(transaksi);
-    }
   };
 
   const tutupDetail = () => {
@@ -143,11 +92,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
   };
 
   const cetakLaporan = () => {
-    if (onCetak) {
-      onCetak(terfilter);
-    } else {
-      window.print();
-    }
+    window.print();
   };
 
   const ringkasItem = (items) => items.map((i) => `${i.qty}x ${i.nama}`).join(", ");
@@ -160,63 +105,9 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
     }`;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
-        <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 sm:px-12">
-          <Link to="/dashboard" className="shrink-0">
-            <span className="text-2xl font-semibold tracking-tight text-[#111111]">
-              Warung
-            </span>
-          </Link>
+    <DashboardLayout>
 
-          <nav className="order-3 flex w-full items-center gap-6 overflow-x-auto sm:order-none sm:w-auto sm:flex-1 sm:justify-center sm:gap-7">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`relative shrink-0 py-5 text-sm transition-colors ${
-                  isActive(item.path)
-                    ? "font-semibold text-black after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-[#536258]"
-                    : "font-medium text-gray-500 hover:text-gray-900"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-gray-800">
-                Warung Ibu Dhiesna
-              </p>
-
-              <p
-                className={`flex items-center justify-end gap-1 text-xs ${
-                  isOpen ? "text-blue-600" : "text-gray-500"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    isOpen ? "bg-blue-500" : "bg-gray-400"
-                  }`}
-                />
-                {isOpen ? "Toko Buka" : "Toko Tutup"}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              aria-label="Profil pengguna"
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2186ff] text-white transition hover:bg-[#086bdc]"
-            >
-              <ion-icon name="person-outline" className="text-xl" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1232px] px-4 pb-12 pt-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[1232px] px-4 pb-24 pt-8 sm:px-6">
         <section className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="inline-flex items-center gap-2 text-xs font-bold tracking-wide text-gray-900">
@@ -268,7 +159,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
               <div>
                 <p className="text-lg text-gray-700">Jumlah Transaksi</p>
                 <p className="mt-1 text-4xl font-bold text-gray-900 sm:text-5xl">
-                  {terfilter.length} Transaksi
+                  {jumlahTransaksi} Transaksi
                 </p>
               </div>
 
@@ -333,11 +224,15 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
             <h2 className="text-2xl font-bold">Daftar Transaksi</h2>
 
             <p className="text-sm text-gray-700">
-              Menampilkan {terfilter.length} transaksi selesai {labelPeriode}
+              Menampilkan {jumlahTransaksi} transaksi selesai {labelPeriode}
             </p>
           </div>
 
-          {tampil.length === 0 ? (
+          <Alert className="mb-4">{error}</Alert>
+
+          {memuat ? (
+            <Spinner />
+          ) : tampil.length === 0 ? (
             <div className="rounded-xl bg-white p-10 text-center text-gray-500 shadow-sm">
               Belum ada transaksi pada periode ini.
             </div>
@@ -351,7 +246,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="text-xl font-bold text-gray-900">
-                        #{t.id}
+                        #{t.kode}
                       </span>
                       <span className="h-1.5 w-1.5 rounded-full bg-gray-300" />
                       <span className="font-semibold text-gray-900">
@@ -375,13 +270,6 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
                         />
                         Metode: {t.metode === "QRIS" ? "QRIS" : "Tunai (Cash)"}
                       </span>
-
-                      {t.metode === "Tunai" && t.diterima > t.total && (
-                        <span className="rounded bg-gray-100 px-3 py-1.5 text-xs text-gray-600">
-                          Diterima: {formatRupiah(t.diterima)} · Kembalian:{" "}
-                          {formatRupiah(t.diterima - t.total)}
-                        </span>
-                      )}
 
                       <span className="inline-flex items-center gap-1.5 rounded bg-[#2186ff] px-3 py-1.5 text-sm font-medium text-white">
                         <span className="h-2 w-2 rounded-full bg-white" />
@@ -412,9 +300,9 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-gray-600">
-              Menampilkan {terfilter.length === 0 ? 0 : mulai + 1} -{" "}
-              {Math.min(mulai + ITEM_PER_HALAMAN, terfilter.length)} dari{" "}
-              {terfilter.length} transaksi
+              Menampilkan {jumlahTransaksi === 0 ? 0 : mulai + 1} -{" "}
+              {Math.min(mulai + ITEM_PER_HALAMAN, jumlahTransaksi)} dari{" "}
+              {jumlahTransaksi} transaksi
             </p>
 
             <div className="flex items-center gap-3">
@@ -429,7 +317,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
 
               <button
                 type="button"
-                disabled={halaman === totalHalaman}
+                disabled={halaman >= totalHalaman}
                 onClick={() => setHalaman(halaman + 1)}
                 className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-900 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-gray-100"
               >
@@ -461,7 +349,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
                   id="judul-detail-transaksi"
                   className="mt-1 text-2xl font-bold text-gray-900"
                 >
-                  #{transaksiTerpilih.id}
+                  #{transaksiTerpilih.kode}
                 </h2>
               </div>
 
@@ -534,7 +422,7 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
                 <div className="mt-3 divide-y divide-gray-100 rounded-lg bg-gray-50 px-4">
                   {transaksiTerpilih.items.map((item) => (
                     <div
-                      key={item.nama}
+                      key={item.id}
                       className="flex items-start justify-between gap-3 py-3"
                     >
                       <div>
@@ -565,23 +453,12 @@ const RiwayatTransaksi = ({ pesanan = daftarPesanan, onLihatDetail, onCetak, isO
                   </span>
                 </div>
 
-                {transaksiTerpilih.diterima !== undefined && (
-                  <div className="mt-2 flex items-center justify-between text-sm text-gray-600">
-                    <span>Diterima: {formatRupiah(transaksiTerpilih.diterima)}</span>
-                    <span>
-                      Kembalian:{" "}
-                      {formatRupiah(
-                        transaksiTerpilih.diterima - transaksiTerpilih.total
-                      )}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </DashboardLayout>
   );
 };
 

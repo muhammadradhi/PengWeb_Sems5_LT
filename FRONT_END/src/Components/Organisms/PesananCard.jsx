@@ -3,23 +3,19 @@ import Button from "../Atoms/Button";
 import statusPesanan from "../../data/statusPesanan";
 
 const PesananCard = ({
-  id,
+  kode,
   namaPelanggan,
   waktuMasuk,
   waktuSelesai,
   metodePembayaran,
   status,
   items,
+  total,
   aktif,
   onPilih,
   onAksi,
 }) => {
   const info = statusPesanan[status];
-
-  let total = 0;
-  items.forEach((item) => {
-    total = total + item.harga * item.jumlah;
-  });
 
   const daftarMenu = items.map((item) => item.jumlah + "x " + item.nama).join(", ");
 
@@ -37,7 +33,7 @@ const PesananCard = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-xl font-bold text-gray-900">#{id}</h3>
+          <h3 className="text-xl font-bold text-gray-900">#{kode}</h3>
           <span className="text-sm text-gray-500">• {waktuMasuk} WIB</span>
 
           {metodePembayaran === "QRIS" ? (

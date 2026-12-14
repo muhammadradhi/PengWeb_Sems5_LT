@@ -2,6 +2,16 @@ import { addIcons } from "ionicons";
 import { defineCustomElement } from "ionicons/components/ion-icon.js";
 import {
   addOutline,
+  alertCircleOutline,
+  chatbubbleEllipsesOutline,
+  closeOutline,
+  logOutOutline,
+  refreshOutline,
+  removeOutline,
+  sendOutline,
+  sparklesOutline,
+  trashOutline,
+  searchOutline,
   archiveOutline,
   bagHandleOutline,
   cafeOutline,
@@ -31,6 +41,16 @@ import {
 } from "ionicons/icons";
 
 addIcons({
+  "alert-circle-outline": alertCircleOutline,
+  "chatbubble-ellipses-outline": chatbubbleEllipsesOutline,
+  "close-outline": closeOutline,
+  "log-out-outline": logOutOutline,
+  "refresh-outline": refreshOutline,
+  "remove-outline": removeOutline,
+  "send-outline": sendOutline,
+  "sparkles-outline": sparklesOutline,
+  "trash-outline": trashOutline,
+  "search-outline": searchOutline,
   "add-outline": addOutline,
   "archive-outline": archiveOutline,
   "bag-handle-outline": bagHandleOutline,

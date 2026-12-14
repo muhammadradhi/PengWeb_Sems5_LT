@@ -1,13 +1,32 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import FormInput from "../Components/Molecules/FormInput";
 import Button from "../Components/Atoms/Button";
+import Alert from "../Components/Atoms/Alert";
+import { useAuth } from "../hooks/useAuth";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [memuat, setMemuat] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setMemuat(true);
+    try {
+      await login(email, password);
+      navigate(location.state?.dari || "/dashboard", { replace: true });
+    } catch (err) {
+      setError(err.message);
+      setMemuat(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 text-gray-800">
@@ -37,12 +56,9 @@ const LoginPage = () => {
             </p>
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              navigate("/dashboard");
-            }}
-          >
+          <form onSubmit={handleSubmit}>
+            <Alert className="mb-5">{error}</Alert>
+
             <FormInput
               label="EMAIL BISNIS"
               hint="Wajib"
@@ -62,13 +78,7 @@ const LoginPage = () => {
                   KATA SANDI
                 </label>
 
-                <button
-                  type="button"
-                  onClick={() => navigate("/forgot-password")}
-                  className="text-[13px] font-medium text-gray-700 hover:underline"
-                >
-                  Lupa sandi?
-                </button>
+                <span className="text-[12px] text-gray-400">Lupa sandi? Hubungi admin</span>
               </div>
 
               <div className="relative flex items-center">
@@ -92,8 +102,8 @@ const LoginPage = () => {
               </div>
             </div>
 
-            <Button type="submit" className="mt-2 w-full py-3 text-[15px]">
-              Login <span aria-hidden="true">&rarr;</span>
+            <Button type="submit" disabled={memuat} className="mt-2 w-full py-3 text-[15px]">
+              {memuat ? "Memproses..." : "Login"} <span aria-hidden="true">&rarr;</span>
             </Button>
           </form>
 

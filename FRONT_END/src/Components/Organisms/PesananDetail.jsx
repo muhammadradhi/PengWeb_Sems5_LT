@@ -1,7 +1,8 @@
 import Button from "../Atoms/Button";
 import statusPesanan from "../../data/statusPesanan";
+import { formatTanggal } from "../../lib/format";
 
-const PesananDetail = ({ pesanan, onAksi }) => {
+const PesananDetail = ({ pesanan, onAksi, onBatal }) => {
   if (!pesanan) {
     return (
       <aside className="rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
@@ -12,10 +13,7 @@ const PesananDetail = ({ pesanan, onAksi }) => {
 
   const info = statusPesanan[pesanan.status];
 
-  let subtotal = 0;
-  pesanan.items.forEach((item) => {
-    subtotal = subtotal + item.harga * item.jumlah;
-  });
+  const subtotal = pesanan.total;
 
   let teksBayar = "QRIS Lunas";
   let warnaBayar = "bg-gray-100 text-gray-900";
@@ -43,7 +41,7 @@ const PesananDetail = ({ pesanan, onAksi }) => {
       <div className="mt-6 rounded-lg bg-[#f2f2f6] p-5">
         <div className="flex justify-between py-2 text-sm">
           <span className="text-gray-600">Nomor Tiket:</span>
-          <span className="text-lg font-bold text-gray-900">#{pesanan.id}</span>
+          <span className="text-lg font-bold text-gray-900">#{pesanan.kode}</span>
         </div>
         <div className="flex justify-between py-2 text-sm">
           <span className="text-gray-600">Nama Pemesan:</span>
@@ -51,7 +49,7 @@ const PesananDetail = ({ pesanan, onAksi }) => {
         </div>
         <div className="flex justify-between py-2 text-sm">
           <span className="text-gray-600">Waktu Masuk:</span>
-          <span className="text-gray-900">{pesanan.waktuMasuk} WIB (Hari ini)</span>
+          <span className="text-gray-900">{pesanan.waktuMasuk} WIB · {formatTanggal(pesanan.tanggal, "short")}</span>
         </div>
         {pesanan.status === "Selesai" && (
           <div className="flex justify-between py-2 text-sm">
@@ -80,7 +78,7 @@ const PesananDetail = ({ pesanan, onAksi }) => {
       </div>
 
       {pesanan.items.map((item) => (
-        <div key={item.nama} className="mt-4 flex justify-between gap-3">
+        <div key={item.id} className="mt-4 flex justify-between gap-3">
           <div>
             <p className="text-lg text-gray-900">
               {item.jumlah}x {item.nama}
@@ -128,10 +126,18 @@ const PesananDetail = ({ pesanan, onAksi }) => {
           Transaksi telah tercatat di Riwayat Transaksi.
         </p>
       ) : (
-        <Button onClick={() => onAksi(pesanan.id)} className="mt-6 w-full py-4 text-lg">
-          <ion-icon name="checkmark-circle-outline" />
-          {info.tombolDetail}
-        </Button>
+        <>
+          <Button onClick={() => onAksi(pesanan.id)} className="mt-6 w-full py-4 text-lg">
+            <ion-icon name="checkmark-circle-outline" />
+            {info.tombolDetail}
+          </Button>
+          {pesanan.status === "Baru" && onBatal && (
+            <Button variant="danger" onClick={() => onBatal(pesanan.id)} className="mt-3 w-full py-3">
+              <ion-icon name="trash-outline" />
+              Batalkan Pesanan (stok dikembalikan)
+            </Button>
+          )}
+        </>
       )}
     </aside>
   );
