@@ -3,10 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import momoMasak from "../assets/momo masak.png";
 import FormInput from "../Components/Molecules/FormInput";
 import Button from "../Components/Atoms/Button";
+import Alert from "../Components/Atoms/Alert";
+import { useAuth } from "../hooks/useAuth";
 import RegisterPromo from "../Components/Organisms/RegisterPromo";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const { register } = useAuth();
+  const [error, setError] = useState("");
+  const [memuat, setMemuat] = useState(false);
 
   const [namaOwner, setNamaOwner] = useState("");
   const [email, setEmail] = useState("");
@@ -29,15 +34,35 @@ const RegisterPage = () => {
     { angka: "100+", label: "Resep Tersedia" },
   ];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     if (password !== konfirmasiPassword) {
-      alert("Konfirmasi kata sandi tidak sama");
+      setError("Konfirmasi kata sandi tidak sama");
+      return;
+    }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError("Kata sandi minimal 8 karakter dan mengandung huruf serta angka");
       return;
     }
 
-    navigate("/login");
+    setMemuat(true);
+    try {
+      await register({
+        nama: namaOwner,
+        email,
+        password,
+        namaWarung,
+        kategoriUsaha: kategori,
+        alamat,
+      });
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(err.message);
+      setMemuat(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -76,6 +101,8 @@ const RegisterPage = () => {
               </div>
 
               <form onSubmit={handleSubmit}>
+                <Alert className="mb-6">{error}</Alert>
+
                 <fieldset className="mb-6">
                   <legend className="mb-4 w-full border-b border-gray-100 pb-3 text-xs font-bold tracking-wide text-gray-900">
                     <span className="mr-2">♙</span>
@@ -186,7 +213,7 @@ const RegisterPage = () => {
 
                   <FormInput
                     label="KATA SANDI"
-                    hint="Min. 8 karakter"
+                    hint="Min. 8 karakter, huruf & angka"
                     id="password"
                     type="password"
                     value={password}
@@ -204,7 +231,7 @@ const RegisterPage = () => {
                   />
 
                   <p className="text-xs leading-relaxed text-gray-500">
-                    ⓘ Pastikan kata sandi cocok dan mudah diingat.
+                    ⓘ Gunakan kombinasi huruf dan angka, lalu pastikan kedua isian sama.
                   </p>
                 </fieldset>
 
@@ -213,8 +240,8 @@ const RegisterPage = () => {
                   Kebijakan Privasi data finansial UMKM Warung.
                 </p>
 
-                <Button type="submit" className="w-full py-3 text-[15px]">
-                  Daftar Akun & Bisnis Baru <span>→</span>
+                <Button type="submit" disabled={memuat} className="w-full py-3 text-[15px]">
+                  {memuat ? "Mendaftarkan..." : "Daftar Akun & Bisnis Baru"} <span>→</span>
                 </Button>
 
                 <div className="relative my-6 text-center">

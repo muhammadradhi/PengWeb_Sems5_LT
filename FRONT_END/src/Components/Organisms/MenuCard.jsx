@@ -3,7 +3,7 @@ import Button from "../Atoms/Button";
 
 const MenuCard = ({ nama, kategori, harga, deskripsi, stok, stokAwal, onEdit }) => {
   const habis = stok === 0;
-  const menipis = stok > 0 && stok <= 3;
+  const menipis = stok > 0 && stok <= 5;
 
   let warnaKartu = "border-gray-200 bg-white";
   let warnaHarga = "text-success";

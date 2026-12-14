@@ -1,22 +1,105 @@
+// Prisma schema - Warung UMKM
+// Docs: https://pris.ly/d/prisma-schema
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+}
+
+enum StatusPesanan {
+  Baru
+  Diproses
+  Siap
+  Selesai
+}
+
+enum MetodePembayaran {
+  Tunai
+  QRIS
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  nama          String   @db.VarChar(100)
+  email         String   @unique @db.VarChar(120)
+  password      String
+  role          Role     @default(OWNER)
+  namaWarung    String   @map("nama_warung") @db.VarChar(100)
+  kategoriUsaha String   @map("kategori_usaha") @db.VarChar(30)
+  alamat        String   @db.VarChar(200)
+  isOpen        Boolean  @default(true) @map("is_open")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  menu    Menu[]
+  pesanan Pesanan[]
+
+  @@map("users")
 }
 
 model Menu {
   id        Int      @id @default(autoincrement())
   nama      String   @db.VarChar(100)
-  harga     Int
+  harga     Int // dalam Rupiah
   stok      Int      @default(0)
+  stokAwal  Int      @default(0) @map("stok_awal")
   kategori  String   @db.VarChar(30)
   deskripsi String?
+  userId    Int      @map("user_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PesananItem[]
+
   @@index([kategori])
+  @@index([userId, kategori])
   @@map("menu")
+}
+
+model Pesanan {
+  id               Int              @id @default(autoincrement())
+  namaPelanggan    String           @map("nama_pelanggan") @db.VarChar(100)
+  metodePembayaran MetodePembayaran @map("metode_pembayaran")
+  status           StatusPesanan    @default(Baru)
+  catatan          String?          @db.VarChar(300)
+  total            Int
+  userId           Int              @map("user_id")
+  waktuSelesai     DateTime?        @map("waktu_selesai")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PesananItem[]
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@map("pesanan")
+}
+
+model PesananItem {
+  id         Int     @id @default(autoincrement())
+  pesananId  Int     @map("pesanan_id")
+  menuId     Int?    @map("menu_id")
+  namaMenu   String  @map("nama_menu") @db.VarChar(100)
+  harga      Int
+  jumlah     Int
+  keterangan String? @db.VarChar(200)
+
+  pesanan Pesanan @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+  menu    Menu?   @relation(fields: [menuId], references: [id], onDelete: SetNull)
+
+  @@index([pesananId])
+  @@index([menuId])
+  @@map("pesanan_item")
 }

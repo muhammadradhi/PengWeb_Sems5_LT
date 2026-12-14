@@ -1,22 +1,20 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { konfigurasiApp, pasangSwagger } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.enableCors();
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  konfigurasiApp(app);
+  pasangSwagger(app);
+  app.enableShutdownHooks();
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
-  console.log(`Warung UMKM API berjalan di http://localhost:${port}`);
+  Logger.log(
+    `Warung UMKM API berjalan di http://localhost:${port} (dokumentasi: /docs)`,
+    'Bootstrap',
+  );
 }
 void bootstrap();

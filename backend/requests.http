@@ -1,57 +1,187 @@
-@base = http://localhost:3000/menu
+### Uji REST API Warung UMKM
+### Pakai ekstensi VS Code "REST Client" (klik "Send Request"), atau buka Swagger di http://localhost:3000/docs
+### Akun demo (setelah `npx prisma db seed`): owner@warung.id / Owner12345
+
+@base = http://localhost:3000
+
+### HEALTH CHECK
+GET {{base}}/health
+
+### REGISTER - 201
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Budi Santoso",
+  "email": "budi@warung.id",
+  "password": "Rahasia123",
+  "namaWarung": "Warung Budi",
+  "kategoriUsaha": "warteg",
+  "alamat": "Jl. Melati No. 12, Jakarta"
+}
+
+### LOGIN - simpan token otomatis ke variabel {{token}}
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "owner@warung.id",
+  "password": "Owner12345"
+}
 
 ###
-GET {{base}}
+@token = {{login.response.body.accessToken}}
 
-###
-POST {{base}}
+### PROFIL
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### TANPA TOKEN - harus 401
+GET {{base}}/menu
+
+### ===== MENU =====
+GET {{base}}/menu
+Authorization: Bearer {{token}}
+
+### CREATE MENU
+POST {{base}}/menu
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "nama": "Soto Ayam",
   "harga": 17000,
-  "stok": 12,
-  "kategori": "Makanan",
+  "stokAwal": 12,
+  "kategori": "Makanan Utama",
   "deskripsi": "Soto bening khas Lamongan"
 }
 
-###
-GET {{base}}/1
-
-###
-PATCH {{base}}/1
+### UPDATE MENU
+PATCH {{base}}/menu/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "harga": 19000
 }
 
-###
-PATCH {{base}}/1/stok
+### UBAH STOK (negatif = kurangi)
+PATCH {{base}}/menu/1/stok
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "jumlah": -3
 }
 
-###
-DELETE {{base}}/1
+### FILTER MENU
+GET {{base}}/menu?kategori=Minuman&cari=es&stokMaks=20
+Authorization: Bearer {{token}}
 
-###
-GET {{base}}?kategori=Minuman&cari=es
+### STATISTIK MENU
+GET {{base}}/menu/statistik
+Authorization: Bearer {{token}}
 
-###
-GET {{base}}?stokMaks=5
-
-###
-GET {{base}}/statistik
-
-###
-POST {{base}}
+### VALIDASI - harus 400
+POST {{base}}/menu
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "nama": "",
   "harga": -1,
   "kategori": "Sepatu"
+}
+
+### ===== PESANAN =====
+POST {{base}}/pesanan
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "namaPelanggan": "Budi",
+  "metodePembayaran": "QRIS",
+  "catatan": "Sambal dipisah",
+  "items": [
+    { "menuId": 1, "jumlah": 1, "keterangan": "Bagian dada" },
+    { "menuId": 5, "jumlah": 2 }
+  ]
+}
+
+### DAFTAR PESANAN AKTIF (antrean dapur)
+GET {{base}}/pesanan?aktif=true&urut=terlama&page=1&limit=10
+Authorization: Bearer {{token}}
+
+### RIWAYAT TRANSAKSI 7 HARI
+GET {{base}}/pesanan?status=Selesai&dari=2026-12-07&sampai=2026-12-13
+Authorization: Bearer {{token}}
+
+### JUMLAH PER STATUS
+GET {{base}}/pesanan/ringkasan-status
+Authorization: Bearer {{token}}
+
+### STATISTIK PENJUALAN
+GET {{base}}/pesanan/statistik
+Authorization: Bearer {{token}}
+
+### MAJUKAN STATUS
+PATCH {{base}}/pesanan/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "Diproses"
+}
+
+### BATALKAN PESANAN (hanya status Baru)
+DELETE {{base}}/pesanan/2
+Authorization: Bearer {{token}}
+
+### ===== WARUNG =====
+PATCH {{base}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "isOpen": false
+}
+
+### ===== AI (butuh LLM_API_KEY) =====
+POST {{base}}/ai/deskripsi-menu
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nama": "Es Kopi Susu Gula Aren",
+  "kategori": "Minuman",
+  "harga": 12000
+}
+
+### INSIGHT PENJUALAN
+GET {{base}}/ai/insight-penjualan
+Authorization: Bearer {{token}}
+
+### ASISTEN
+POST {{base}}/ai/asisten
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pertanyaan": "Menu apa yang perlu saya tambah stoknya besok?"
+}
+
+### REKOMENDASI STOK
+GET {{base}}/ai/rekomendasi-stok
+Authorization: Bearer {{token}}
+
+### TAGLINE WARUNG
+POST {{base}}/ai/tagline-warung
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "namaWarung": "Warung Ibu Dhiesna",
+  "kategoriUsaha": "warteg",
+  "alamat": "Jl. Melati No. 12, Jakarta"
 }

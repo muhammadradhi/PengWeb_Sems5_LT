@@ -4,19 +4,25 @@ import { AppService } from './app.service';
 
 describe('AppController', () => {
   let appController: AppController;
+  const appService = {
+    info: jest.fn().mockReturnValue({ nama: 'Warung UMKM API' }),
+    health: jest.fn().mockResolvedValue({ status: 'ok' }),
+  };
 
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [{ provide: AppService, useValue: appService }],
     }).compile();
 
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
+  it('GET / mengembalikan info API', () => {
+    expect(appController.info()).toEqual({ nama: 'Warung UMKM API' });
+  });
+
+  it('GET /health meneruskan hasil pengecekan database', async () => {
+    await expect(appController.health()).resolves.toEqual({ status: 'ok' });
   });
 });

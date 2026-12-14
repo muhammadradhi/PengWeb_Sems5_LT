@@ -18,13 +18,14 @@ const PesananList = ({ pesanan, teksKosong, idDipilih, onPilih, onAksi }) => {
       {pesanan.map((item) => (
         <PesananCard
           key={item.id}
-          id={item.id}
+          kode={item.kode}
           namaPelanggan={item.namaPelanggan}
           waktuMasuk={item.waktuMasuk}
           waktuSelesai={item.waktuSelesai}
           metodePembayaran={item.metodePembayaran}
           status={item.status}
           items={item.items}
+          total={item.total}
           aktif={item.id === idDipilih}
           onPilih={() => onPilih(item.id)}
           onAksi={() => onAksi(item.id)}

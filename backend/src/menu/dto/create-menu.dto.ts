@@ -7,15 +7,17 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { Bersihkan } from '../../common/utils/sanitize';
 
 export const KATEGORI_MENU = [
-  'Makanan',
+  'Makanan Utama',
   'Minuman',
   'Camilan',
   'Bahan Baku',
 ] as const;
 
 export class CreateMenuDto {
+  @Bersihkan()
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
@@ -30,10 +32,17 @@ export class CreateMenuDto {
   @Min(0)
   stok?: number;
 
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stokAwal?: number;
+
   @IsIn(KATEGORI_MENU)
   kategori: string;
 
   @IsOptional()
+  @Bersihkan()
   @IsString()
+  @MaxLength(500)
   deskripsi?: string;
 }
